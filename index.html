@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة تتبع الغياب - ثانوية مولاي إسماعيل التأهيلية (بوسكورة)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            crimson: {
+              DEFAULT: '#C8102E',
+              dark: '#991B1B',
+              soft: '#FEF2F2',
+            },
+            slateText: '#0F172A',
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f8fafc;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    .btn-toggle {
+      transition: all 0.16s ease-in-out;
+    }
+    .btn-toggle:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translate(-50%, 20px);
+        opacity: 0;
+      }
+      to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+
+    @media print {
+      header,
+      nav,
+      .no-print,
+      #toast-container,
+      #admin-login-modal,
+      #confirm-modal,
+      #tab-record {
+        display: none !important;
+      }
+      body {
+        background-color: #ffffff !important;
+      }
+      #tab-dashboard {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-header {
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+  <!-- Print Header -->
+  <div class="print-header hidden mb-6 border-b-2 border-crimson pb-4 text-center">
+    <h1 class="text-2xl font-black text-crimson-dark">ثانوية مولاي إسماعيل التأهيلية - بوسكورة</h1>
+    <p class="text-sm font-bold text-slate-700 mt-1">التقرير اليومي لتتبع الغياب — الموسم الدراسي 2026-2027</p>
+    <p id="print-meta-label" class="text-xs text-slate-500 mt-1"></p>
+  </div>
+
+  <!-- Top Header (Red & White Institutional Theme) -->
+  <header class="bg-crimson text-white shadow-md sticky top-0 z-30 border-b-4 border-crimson-dark">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white text-crimson flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21.5a12.083 12.083 0 01-6.16-10.922L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">منصة تتبع الغياب</h1>
+          <p class="text-[11px] sm:text-xs text-rose-100">ثانوية مولاي إسماعيل التأهيلية — بوسكورة</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-2 bg-crimson-dark/60 p-1 rounded-xl border border-white/20">
+        <button
+          id="nav-record-desktop"
+          onclick="switchTab('record')"
+          class="px-4 py-2 rounded-lg text-sm font-extrabold flex items-center gap-2 transition bg-white text-crimson shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          تسجيل الغياب
+        </button>
+        <button
+          id="nav-dashboard-desktop"
+          onclick="handleAdminNavClick()"
+          class="px-4 py-2 rounded-lg text-sm font-extrabold flex items-center gap-2 transition text-white hover:bg-white/10"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          خانة الإدارة
+          <span id="badge-absent-desktop" class="bg-white text-crimson text-[11px] px-2 py-0.5 rounded-full font-black">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: تسجيل الغياب (تدفق إجباري خطوة بخطوة)              -->
+    <!-- ========================================================= -->
+    <section id="tab-record" class="space-y-4">
+
+      <!-- Step 1 & Step 2 & Step 3 Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-rose-100 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-crimson-dark flex items-center gap-2">
+              <span class="w-2.5 h-6 bg-crimson rounded-full inline-block"></span>
+              إعداد الحصة وتصفية اللائحة
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">يجب اختيار القسم، المادة، والأستاذ لإظهار لائحة التلاميذ وتفادي أي خلط.</p>
+          </div>
+          <span class="text-xs font-extrabold bg-crimson-soft text-crimson px-3 py-1.5 rounded-full border border-rose-200">
+            16 قسماً • 562 تلميذاً
+          </span>
+        </div>
+
+        <!-- Row 1: Date, Slot, Class -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-4">
+          <div>
+            <label for="input-date" class="block text-xs font-extrabold text-slate-700 mb-1.5">
+              1. التاريخ <span class="text-crimson">*</span>
+            </label>
+            <input
+              type="date"
+              id="input-date"
+              onchange="onDateChange()"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slateText focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+            />
+          </div>
+
+          <div>
+            <label for="input-session" class="block text-xs font-extrabold text-slate-700 mb-1.5">
+              2. الحصة الزمنية <span class="text-crimson">*</span>
+            </label>
+            <select
+              id="input-session"
+              onchange="onContextChange()"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slateText focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+            >
+              <option value="08h-09h">08h-09h</option>
+              <option value="09h-10h">09h-10h</option>
+              <option value="10h-11h">10h-11h</option>
+              <option value="11h-12h">11h-12h</option>
+              <option value="14h-15h">14h-15h</option>
+              <option value="15h-16h">15h-16h</option>
+              <option value="16h-17h">16h-17h</option>
+              <option value="17h-18h">17h-18h</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="input-section" class="block text-xs font-extrabold text-slate-700 mb-1.5">
+              3. القسم <span class="text-crimson">*</span>
+            </label>
+            <select
+              id="input-section"
+              onchange="onContextChange()"
+              class="w-full rounded-xl border-2 border-crimson/35 bg-white px-3 py-2.5 text-sm font-extrabold text-crimson-dark focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+            >
+              <option value="">-- اختر القسم --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: Mandatory Subject & Dynamically Filtered Teacher -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-crimson-soft/60 p-3.5 rounded-xl border border-rose-200/80">
+          <div>
+            <label for="input-subject" class="block text-xs font-extrabold text-crimson-dark mb-1.5">
+              4. المادة الدراسية (إجباري) <span class="text-crimson">*</span>
+            </label>
+            <select
+              id="input-subject"
+              onchange="onSubjectChange()"
+              class="w-full rounded-xl border-2 border-crimson/40 bg-white px-3 py-2.5 text-sm font-bold text-slateText focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+            >
+              <option value="">-- اختر المادة أولاً --</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="input-teacher" class="block text-xs font-extrabold text-crimson-dark mb-1.5">
+              5. الأستاذ(ة) (إجباري) <span class="text-crimson">*</span>
+            </label>
+            <select
+              id="input-teacher"
+              onchange="onContextChange()"
+              disabled
+              class="w-full rounded-xl border-2 border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-bold text-slateText disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+            >
+              <option value="">-- اختر المادة لتظهر الأسماء --</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Locked / Gatekeeper Prompt -->
+      <div id="gate-prompt" class="bg-white rounded-2xl border-2 border-dashed border-rose-200 p-8 sm:p-10 text-center">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-crimson-soft text-crimson flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-800">أكمل اختيار القسم، المادة، والأستاذ</h3>
+        <p id="gate-checklist" class="text-xs sm:text-sm text-slate-500 mt-1.5">
+          لن تظهر لائحة التلاميذ إلا بعد تحديد جميع الخانات الإجبارية أعلاه.
+        </p>
+      </div>
+
+      <!-- Students Roster Card -->
+      <div id="roster-card" class="hidden bg-white rounded-2xl shadow-sm border border-rose-100 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 bg-crimson-soft/40 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="roster-title" class="text-base sm:text-lg font-black text-crimson-dark">لائحة القسم</h3>
+              <p id="roster-meta" class="text-xs font-semibold text-slate-600 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="markAllPresent()"
+                class="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 transition"
+              >
+                الكل حاضر
+              </button>
+              <span class="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-crimson text-white">
+                غائب: <span id="inline-absent-count">0</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="relative">
+            <svg class="w-5 h-5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input
+              type="text"
+              id="student-search"
+              oninput="renderRoster()"
+              placeholder="بحث بالاسم الكامل أو رمز مسار..."
+              class="w-full rounded-xl border border-slate-300 bg-white pr-10 pl-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+            />
+          </div>
+        </div>
+
+        <div id="roster-list" class="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto"></div>
+      </div>
+
+      <!-- Sticky Submit Bar -->
+      <div id="submit-bar" class="hidden sticky bottom-[68px] md:bottom-4 z-20 pt-2">
+        <div class="bg-crimson text-white rounded-2xl shadow-xl p-3 sm:p-4 flex items-center justify-between gap-3 border-2 border-crimson-dark">
+          <div>
+            <p class="text-xs text-rose-100 font-semibold">الغائبون المحددون في هذه الحصة</p>
+            <p class="text-lg sm:text-xl font-black leading-tight">
+              <span id="submit-absent-count">0</span>
+              <span class="text-xs font-normal text-rose-100">تلميذ(ة)</span>
+            </p>
+          </div>
+          <button
+            id="submit-absence-btn"
+            onclick="submitAbsence()"
+            class="bg-white hover:bg-rose-50 active:scale-95 text-crimson font-black text-sm sm:text-base px-5 sm:px-7 py-3 rounded-xl shadow transition flex items-center gap-2 shrink-0 disabled:opacity-60"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            حفظ وإرسال الغياب
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: خانة الإدارة (محمية بكلمة سر Admin@2008)           -->
+    <!-- ========================================================= -->
+    <section id="tab-dashboard" class="hidden space-y-5">
+
+      <!-- Action Bar -->
+      <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-4 shadow-sm border border-rose-100">
+        <div>
+          <h2 class="text-lg font-black text-crimson-dark">خانة الإدارة — لوحة القيادة</h2>
+          <p class="text-xs text-slate-500 mt-0.5">تاريخ العرض: <span id="dashboard-date-label" class="font-bold text-slate-700"></span></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            onclick="exportToCSV()"
+            class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition"
+          >
+            تصدير Excel (CSV)
+          </button>
+          <button
+            onclick="printReport()"
+            class="flex-1 sm:flex-none bg-crimson hover:bg-crimson-dark text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition"
+          >
+            طباعة التقرير
+          </button>
+          <button
+            onclick="openClearConfirm()"
+            class="bg-rose-50 hover:bg-rose-100 text-crimson-dark border border-rose-200 text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl transition"
+          >
+            مسح سجل اليوم
+          </button>
+          <button
+            onclick="lockAdmin()"
+            class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            قفل
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="print-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold text-slate-500">إجمالي التلاميذ</span>
+          <p id="kpi-total" class="text-2xl sm:text-3xl font-black text-slateText mt-1">562</p>
+          <p class="text-[11px] text-slate-400 mt-1">16 قسماً رسمياً</p>
+        </div>
+        <div class="print-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold text-slate-500">الحاضرون</span>
+          <p id="kpi-present" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">562</p>
+          <p class="text-[11px] text-emerald-600/80 mt-1">حالة افتراضية: حاضر</p>
+        </div>
+        <div class="print-card bg-white rounded-2xl p-4 shadow-sm border border-rose-200">
+          <span class="text-xs font-bold text-crimson-dark">الغائبون اليوم</span>
+          <p id="kpi-absent" class="text-2xl sm:text-3xl font-black text-crimson mt-1">0</p>
+          <p id="kpi-absent-records" class="text-[11px] text-slate-400 mt-1">0 تسجيل</p>
+        </div>
+        <div class="print-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold text-slate-500">نسبة الحضور</span>
+          <p id="kpi-rate" class="text-2xl sm:text-3xl font-black text-slateText mt-1">100%</p>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+            <div id="kpi-rate-bar" class="h-full bg-crimson rounded-full transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="print-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+        <h3 class="text-sm sm:text-base font-black text-crimson-dark mb-3">توزيع الغياب حسب القسم</h3>
+        <div class="w-full h-64 sm:h-72 relative">
+          <canvas id="absenceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Filterable Logs Table -->
+      <div class="print-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm sm:text-base font-black text-crimson-dark">سجل الغياب التفصيلي</h3>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <select id="filter-section" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
+              <option value="">كل الأقسام</option>
+            </select>
+            <select id="filter-subject" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
+              <option value="">كل المواد</option>
+            </select>
+            <span id="table-count-label" class="text-xs font-extrabold bg-crimson-soft text-crimson px-3 py-1 rounded-full">0 سجل</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-slate-50 text-slate-700 text-xs font-extrabold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 whitespace-nowrap">#</th>
+                <th class="px-4 py-3 whitespace-nowrap">القسم</th>
+                <th class="px-4 py-3 whitespace-nowrap">الحصة</th>
+                <th class="px-4 py-3 whitespace-nowrap">رمز مسار</th>
+                <th class="px-4 py-3 whitespace-nowrap">اسم التلميذ(ة)</th>
+                <th class="px-4 py-3 whitespace-nowrap">المادة</th>
+                <th class="px-4 py-3 whitespace-nowrap">الأستاذ(ة)</th>
+                <th class="px-4 py-3 whitespace-nowrap">التاريخ</th>
+                <th class="px-4 py-3 whitespace-nowrap no-print text-center">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="absence-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] z-30 flex">
+    <button
+      id="nav-record-mobile"
+      onclick="switchTab('record')"
+      class="flex-1 py-2.5 flex flex-col items-center justify-center gap-1 text-crimson font-extrabold text-xs border-t-2 border-crimson"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+      </svg>
+      تسجيل الغياب
+    </button>
+    <button
+      id="nav-dashboard-mobile"
+      onclick="handleAdminNavClick()"
+      class="flex-1 py-2.5 flex flex-col items-center justify-center gap-1 text-slate-500 font-bold text-xs border-t-2 border-transparent relative"
+    >
+      <div class="relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <span id="badge-absent-mobile" class="absolute -top-1.5 -left-3 bg-crimson text-white text-[10px] px-1.5 rounded-full font-black">0</span>
+      </div>
+      خانة الإدارة
+    </button>
+  </nav>
+
+  <!-- Admin Login Modal -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border-t-4 border-crimson">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-crimson-soft text-crimson flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-slate-900">دخول خانة الإدارة</h3>
+            <p class="text-[11px] text-slate-500">محمي بكلمة سر الحراسة العامة</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
+        <div>
+          <label for="admin-password-input" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة السر</label>
+          <input
+            type="password"
+            id="admin-password-input"
+            required
+            placeholder="أدخل كلمة السر..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson"
+          />
+          <p id="admin-error-msg" class="hidden text-xs text-crimson font-bold mt-1.5">كلمة السر غير صحيحة. حاول مجدداً.</p>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeAdminModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50">
+            إلغاء
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-crimson hover:bg-crimson-dark text-white font-extrabold text-sm shadow">
+            دخول
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 text-center border-t-4 border-crimson">
+      <h3 class="text-base font-black text-slate-900">مسح سجل غياب اليوم؟</h3>
+      <p class="text-sm text-slate-500 mt-1.5">سيتم حذف جميع تسجيلات الغياب الخاصة بتاريخ اليوم من قاعدة البيانات.</p>
+      <div class="mt-5 flex items-center gap-2">
+        <button onclick="closeClearConfirm()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm">إلغاء</button>
+        <button onclick="confirmClearToday()" class="flex-1 py-2.5 rounded-xl bg-crimson text-white font-extrabold text-sm">نعم، امسح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <script>
+    // =========================================================
+    // 0. إعدادات Supabase
+    // =========================================================
+    const SUPABASE_URL = 'https://bwhcxewzaizxuqqmjmqy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_WXWe6eBuonKDYLRnFeleOQ_zSZbujEj';
+
+    const supabaseClient =
+      window.supabase &&
+      SUPABASE_URL.startsWith('http') &&
+      SUPABASE_ANON_KEY.length > 10
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    // =========================================================
+    // 1. المواد والأساتذة
+    // =========================================================
+    const SUBJECTS_TEACHERS = {
+      'الاجتماعيات': ['عثمان جالوق', 'وليد ايت الطاهر وليد'],
+      'التربية الإسلامية': ['يونس الناصري', 'الدقون سفيان'],
+      'التربية البدنية والرياضة': ['لمياء بلمعطي', 'ابتسام خديري'],
+      'الرياضيات': ['فدوى زينان', 'حسناء الدحاني', 'بثينة مشرف', 'معاد خريشيف'],
+      'الفلسفة': ['يونس بوحزام', 'عبد الوافي الفضمي'],
+      'الفيزياء والكيمياء': ['مريم المالكي', 'الترابي جميلة جميلة', 'عبد الغني زيتوني'],
+      'اللغة العربية': ['الوزان الهام', 'فتيحة الكيري', 'كوثر وضيف'],
+      'اللغة الفرنسية': ['طايع نادية', 'سلوى الزخنيني', 'إبتسام البشرة', 'الحسين ازكاغ', 'صوصي مولاي احفيظ'],
+      'اللغة الإنجليزية': ['هناء ضريح', 'نهيلة بنروى', 'عصام شردودي'],
+      'المعلوميات': ['ازناك لطيفة لطيفة'],
+      'علوم الحياة والأرض': ['سهام الحديوي', 'نادية الخنات', 'محمد عبد الوهاب'],
+    };
+
+    // =========================================================
+    // 2. الأقسام الـ 16 وعدد التلاميذ الرسمي (المجموع: 562)
+    // =========================================================
+    const CLASS_COUNTS = [
+      ['TCLSHF-1', 41],
+      ['TCLSHF-2', 44],
+      ['TCSF-1', 29],
+      ['TCSF-2', 31],
+      ['TCSF-3', 28],
+      ['TCSF-4', 30],
+      ['TCSF-5', 30],
+      ['TCSF-6', 30],
+      ['TCSF-7', 30],
+      ['TCSF-8', 31],
+      ['1BACSHF-1', 40],
+      ['1BACSHF-2', 38],
+      ['1BACSEF-1', 40],
+      ['1BACSEF-2', 40],
+      ['1BACSEF-3', 40],
+      ['1BACSEF-4', 40],
+    ];
+
+    const SECTIONS_CONFIG = CLASS_COUNTS.map(([id, count]) => ({ id, count }));
+    const TOTAL_STUDENTS = SECTIONS_CONFIG.reduce((sum, s) => sum + s.count, 0);
+
+    const FIRST_NAMES = [
+      'محمد', 'أمين', 'يوسف', 'حمزة', 'عمر', 'أنس', 'سفيان', 'أيوب', 'ياسين', 'إسماعيل',
+      'زكرياء', 'كريم', 'طارق', 'رضا', 'مروان', 'هشام', 'سلمى', 'فاطمة الزهراء', 'خديجة', 'زينب',
+      'مريم', 'هاجر', 'آية', 'إيمان', 'نور الهدى', 'أميمة', 'صفاء', 'إكرام', 'حفصة', 'سارة',
+      'ندى', 'لبنى', 'كنزة', 'شيماء', 'رجاء', 'وئام', 'إلياس', 'مهدي', 'وليد', 'سعد'
+    ];
+    const LAST_NAMES = [
+      'العمري', 'بناني', 'الإدريسي', 'التازي', 'العلوي', 'الفاسي', 'المغراوي', 'الشرقاوي', 'الناصري', 'البقالي',
+      'السليماني', 'الراضي', 'الحسني', 'المرابط', 'الوردي', 'السبتي', 'الخلفي', 'البوسكوري', 'المصمودي', 'الدكالي',
+      'الصنهاجي', 'الزروالي', 'العلمي', 'الحمداوي', 'القاسمي', 'الركراكي', 'الودغيري', 'أيت بنحدو', 'أمزيل', 'بوعزة',
+      'لحلو', 'بلعربي', 'جالوق', 'شفيق', 'نوري', 'سعيدي', 'حفيظي', 'مصباحي', 'قباج', 'منصوري'
+    ];
+
+    const STUDENTS_DB = {};
+    let globalCounter = 1;
+    SECTIONS_CONFIG.forEach((sec, sIdx) => {
+      STUDENTS_DB[sec.id] = [];
+      for (let i = 0; i < sec.count; i++) {
+        const fn = FIRST_NAMES[(sIdx * 11 + i * 7) % FIRST_NAMES.length];
+        const ln = LAST_NAMES[(sIdx * 13 + i * 5) % LAST_NAMES.length];
+        const massarCode = `R${String(150000000 + globalCounter * 37).padStart(9, '0')}`;
+        STUDENTS_DB[sec.id].push({
+          id: `${sec.id}-${String(i + 1).padStart(2, '0')}`,
+          num: i + 1,
+          massar: massarCode,
+          name: `${ln} ${fn}`,
+          section: sec.id,
+        });
+        globalCounter++;
+      }
+    });
+
+    // =========================================================
+    // 3. الحالة وربط Supabase + حماية الإدارة
+    // =========================================================
+    const ADMIN_PASS = 'Admin@2008';
+
+    let absenceLogs = [];
+    let isAdminUnlocked = false;
+    let selectedAbsentIds = new Set();
+    let chartInstance = null;
+    let isSubmitting = false;
+
+    function getTodayISO() {
+      const d = new Date();
+      const tzOffset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
+    }
+
+    function mapRowFromDB(row) {
+      return {
+        uid: row.uid,
+        date: row.date,
+        session: row.session,
+        section: row.section,
+        subject: row.subject,
+        teacher: row.teacher,
+        studentId: row.student_id,
+        massar: row.massar,
+        studentName: row.student_name,
+      };
+    }
+
+    async function fetchLogsForDate(date) {
+      if (!supabaseClient) {
+        showToast('تعذر تهيئة اتصال Supabase.', 'error');
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from('absence_logs')
+        .select('*')
+        .eq('date', date)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        showToast('تعذر جلب سجل الغياب من Supabase.', 'error');
+        return;
+      }
+
+      absenceLogs = (data || []).map(mapRowFromDB);
+      updateBadges();
+      if (isAdminUnlocked && !document.getElementById('tab-dashboard').classList.contains('hidden')) {
+        renderDashboard();
+      }
+    }
+
+    function getTodayLogs() {
+      const today = document.getElementById('input-date').value || getTodayISO();
+      return absenceLogs.filter((r) => r.date === today);
+    }
+
+    function subscribeRealtime() {
+      if (!supabaseClient) return;
+      supabaseClient
+        .channel('absence-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'absence_logs' }, () => {
+          const currentDate = document.getElementById('input-date').value || getTodayISO();
+          fetchLogsForDate(currentDate);
+        })
+        .subscribe();
+    }
+
+    // =========================================================
+    // 4. التهيئة
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const today = getTodayISO();
+      document.getElementById('input-date').value = today;
+
+      const sectionSelect = document.getElementById('input-section');
+      const filterSection = document.getElementById('filter-section');
+      SECTIONS_CONFIG.forEach((sec) => {
+        const opt = document.createElement('option');
+        opt.value = sec.id;
+        opt.textContent = `${sec.id} (${sec.count})`;
+        sectionSelect.appendChild(opt);
+
+        const fOpt = opt.cloneNode(true);
+        filterSection.appendChild(fOpt);
+      });
+
+      const subjectSelect = document.getElementById('input-subject');
+      const filterSubject = document.getElementById('filter-subject');
+      Object.keys(SUBJECTS_TEACHERS).forEach((subj) => {
+        const opt = document.createElement('option');
+        opt.value = subj;
+        opt.textContent = subj;
+        subjectSelect.appendChild(opt);
+
+        const fOpt = opt.cloneNode(true);
+        filterSubject.appendChild(fOpt);
+      });
+
+      evaluateRosterGate();
+      await fetchLogsForDate(today);
+      subscribeRealtime();
+    });
+
+    async function onDateChange() {
+      selectedAbsentIds.clear();
+      updateRosterCounters();
+      renderRoster();
+      const date = document.getElementById('input-date').value || getTodayISO();
+      await fetchLogsForDate(date);
+    }
+
+    // =========================================================
+    // 5. تدفق الأستاذ الإجباري (القسم ← المادة ← الأستاذ)
+    // =========================================================
+    function onSubjectChange() {
+      const subject = document.getElementById('input-subject').value;
+      const teacherSelect = document.getElementById('input-teacher');
+
+      teacherSelect.innerHTML = '';
+      if (!subject || !SUBJECTS_TEACHERS[subject]) {
+        teacherSelect.disabled = true;
+        teacherSelect.className = 'w-full rounded-xl border-2 border-slate-300 bg-slate-100 px-3 py-2.5 text-sm font-bold text-slateText disabled:opacity-60';
+        teacherSelect.innerHTML = '<option value="">-- اختر المادة لتظهر الأسماء --</option>';
+      } else {
+        teacherSelect.disabled = false;
+        teacherSelect.className = 'w-full rounded-xl border-2 border-crimson/40 bg-white px-3 py-2.5 text-sm font-bold text-slateText focus:outline-none focus:ring-2 focus:ring-crimson/30 focus:border-crimson';
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = '-- اختر الأستاذ(ة) --';
+        teacherSelect.appendChild(defaultOpt);
+
+        SUBJECTS_TEACHERS[subject].forEach((tName) => {
+          const opt = document.createElement('option');
+          opt.value = tName;
+          opt.textContent = tName;
+          teacherSelect.appendChild(opt);
+        });
+      }
+      onContextChange();
+    }
+
+    function onContextChange() {
+      selectedAbsentIds.clear();
+      document.getElementById('student-search').value = '';
+      evaluateRosterGate();
+    }
+
+    function evaluateRosterGate() {
+      const section = document.getElementById('input-section').value;
+      const subject = document.getElementById('input-subject').value;
+      const teacher = document.getElementById('input-teacher').value;
+      const session = document.getElementById('input-session').value;
+
+      const promptEl = document.getElementById('gate-prompt');
+      const checklistEl = document.getElementById('gate-checklist');
+      const cardEl = document.getElementById('roster-card');
+      const barEl = document.getElementById('submit-bar');
+
+      const missing = [];
+      if (!section) missing.push('القسم');
+      if (!subject) missing.push('المادة');
+      if (!teacher) missing.push('الأستاذ(ة)');
+
+      if (missing.length > 0) {
+        promptEl.classList.remove('hidden');
+        cardEl.classList.add('hidden');
+        barEl.classList.add('hidden');
+        checklistEl.textContent = `العناصر المتبقية لإظهار اللائحة: ${missing.join('، ')}.`;
+        return;
+      }
+
+      promptEl.classList.add('hidden');
+      cardEl.classList.remove('hidden');
+      barEl.classList.remove('hidden');
+
+      const totalInSec = STUDENTS_DB[section].length;
+      document.getElementById('roster-title').textContent = `لائحة قسم ${section} — ${totalInSec} تلميذاً`;
+      document.getElementById('roster-meta').textContent = `المادة: ${subject} • الأستاذ(ة): ${teacher} • الحصة: ${session}`;
+
+      updateRosterCounters();
+      renderRoster();
+    }
+
+    function renderRoster() {
+      const section = document.getElementById('input-section').value;
+      if (!section || !STUDENTS_DB[section]) return;
+
+      const query = document.getElementById('student-search').value.trim().toLowerCase();
+      const students = STUDENTS_DB[section].filter(
+        (st) =>
+          st.name.toLowerCase().includes(query) ||
+          st.massar.toLowerCase().includes(query) ||
+          String(st.num).includes(query)
+      );
+
+      const listEl = document.getElementById('roster-list');
+      if (students.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-500 font-bold">لا توجد نتائج مطابقة.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = students
+        .map((st) => {
+          const isAbsent = selectedAbsentIds.has(st.id);
+          return `
+            <div class="flex items-center justify-between gap-3 px-4 py-3 transition-colors ${isAbsent ? 'bg-crimson-soft' : 'hover:bg-slate-50'}">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
+                  isAbsent ? 'bg-crimson text-white' : 'bg-slate-100 text-slate-700'
+                }">${st.num}</span>
+                <div class="min-w-0">
+                  <p class="text-sm sm:text-base font-extrabold truncate ${isAbsent ? 'text-crimson-dark' : 'text-slateText'}">${st.name}</p>
+                  <p class="text-[11px] text-slate-400 font-mono">${st.massar}</p>
+                </div>
+              </div>
+              <button
+                onclick="toggleStudent('${st.id}')"
+                class="btn-toggle shrink-0 min-w-[96px] py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 border ${
+                  isAbsent
+                    ? 'bg-crimson text-white border-crimson-dark shadow-sm'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                }"
+              >
+                ${isAbsent ? 'غائب' : 'حاضر'}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleStudent(id) {
+      if (selectedAbsentIds.has(id)) selectedAbsentIds.delete(id);
+      else selectedAbsentIds.add(id);
+      updateRosterCounters();
+      renderRoster();
+    }
+
+    function markAllPresent() {
+      selectedAbsentIds.clear();
+      updateRosterCounters();
+      renderRoster();
+      showToast('تم ضبط جميع تلاميذ القسم على «حاضر».', 'info');
+    }
+
+    function updateRosterCounters() {
+      const c = selectedAbsentIds.size;
+      document.getElementById('inline-absent-count').textContent = c;
+      document.getElementById('submit-absent-count').textContent = c;
+    }
+
+    async function submitAbsence() {
+      if (isSubmitting) return;
+      if (!supabaseClient) {
+        showToast('تعذر تهيئة اتصال Supabase.', 'error');
+        return;
+      }
+
+      const date = document.getElementById('input-date').value || getTodayISO();
+      const session = document.getElementById('input-session').value;
+      const section = document.getElementById('input-section').value;
+      const subject = document.getElementById('input-subject').value;
+      const teacher = document.getElementById('input-teacher').value;
+
+      if (!section || !subject || !teacher) {
+        showToast('يرجى اختيار القسم والمادة والأستاذ أولاً.', 'error');
+        return;
+      }
+
+      if (selectedAbsentIds.size === 0) {
+        showToast(`تم تأكيد حضور جميع تلاميذ ${section} (${subject} - ${teacher}).`, 'success');
+        return;
+      }
+
+      const roster = STUDENTS_DB[section];
+      const rowsToInsert = [];
+
+      selectedAbsentIds.forEach((stId) => {
+        const st = roster.find((x) => x.id === stId);
+        if (!st) return;
+
+        const duplicate = absenceLogs.some(
+          (r) => r.date === date && r.session === session && r.subject === subject && r.studentId === st.id
+        );
+        if (!duplicate) {
+          rowsToInsert.push({
+            uid: `${date}-${session}-${subject}-${st.id}`,
+            date,
+            session,
+            section,
+            subject,
+            teacher,
+            student_id: st.id,
+            massar: st.massar,
+            student_name: st.name,
+          });
+        }
+      });
+
+      if (rowsToInsert.length === 0) {
+        selectedAbsentIds.clear();
+        updateRosterCounters();
+        renderRoster();
+        showToast('الأسماء المحددة مسجلة مسبقاً في نفس الحصة والمادة.', 'info');
+        return;
+      }
+
+      isSubmitting = true;
+      const btn = document.getElementById('submit-absence-btn');
+      btn.disabled = true;
+
+      const { error } = await supabaseClient
+        .from('absence_logs')
+        .upsert(rowsToInsert, { onConflict: 'uid', ignoreDuplicates: true });
+
+      isSubmitting = false;
+      btn.disabled = false;
+
+      if (error) {
+        showToast('وقع خطأ أثناء حفظ الغياب في Supabase.', 'error');
+        return;
+      }
+
+      selectedAbsentIds.clear();
+      updateRosterCounters();
+      renderRoster();
+      await fetchLogsForDate(date);
+      showToast(`تم حفظ ${rowsToInsert.length} غائب لقسم ${section} (${subject}).`, 'success');
+    }
+
+    function updateBadges() {
+      const todayUnique = new Set(getTodayLogs().map((r) => r.studentId)).size;
+      document.getElementById('badge-absent-desktop').textContent = todayUnique;
+      document.getElementById('badge-absent-mobile').textContent = todayUnique;
+    }
+
+    // =========================================================
+    // 6. التنقل وحماية خانة الإدارة (Admin@2008)
+    // =========================================================
+    function switchTab(tab) {
+      const recSec = document.getElementById('tab-record');
+      const dashSec = document.getElementById('tab-dashboard');
+      const recD = document.getElementById('nav-record-desktop');
+      const dashD = document.getElementById('nav-dashboard-desktop');
+      const recM = document.getElementById('nav-record-mobile');
+      const dashM = document.getElementById('nav-dashboard-mobile');
+
+      if (tab === 'record') {
+        recSec.classList.remove('hidden');
+        dashSec.classList.add('hidden');
+        recD.className = 'px-4 py-2 rounded-lg text-sm font-extrabold flex items-center gap-2 transition bg-white text-crimson shadow-sm';
+        dashD.className = 'px-4 py-2 rounded-lg text-sm font-extrabold flex items-center gap-2 transition text-white hover:bg-white/10';
+        recM.className = 'flex-1 py-2.5 flex flex-col items-center justify-center gap-1 text-crimson font-extrabold text-xs border-t-2 border-crimson';
+        dashM.className = 'flex-1 py-2.5 flex flex-col items-center justify-center gap-1 text-slate-500 font-bold text-xs border-t-2 border-transparent relative';
+      } else {
+        recSec.classList.add('hidden');
+        dashSec.classList.remove('hidden');
+        dashD.className = 'px-4 py-2 rounded-lg text-sm font-extrabold flex items-center gap-2 transition bg-white text-crimson shadow-sm';
+        recD.className = 'px-4 py-2 rounded-lg text-sm font-extrabold flex items-center gap-2 transition text-white hover:bg-white/10';
+        dashM.className = 'flex-1 py-2.5 flex flex-col items-center justify-center gap-1 text-crimson font-extrabold text-xs border-t-2 border-crimson relative';
+        recM.className = 'flex-1 py-2.5 flex flex-col items-center justify-center gap-1 text-slate-500 font-bold text-xs border-t-2 border-transparent';
+        const date = document.getElementById('input-date').value || getTodayISO();
+        fetchLogsForDate(date);
+        renderDashboard();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleAdminNavClick() {
+      if (isAdminUnlocked) {
+        switchTab('dashboard');
+        return;
+      }
+      document.getElementById('admin-password-input').value = '';
+      document.getElementById('admin-error-msg').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-password-input').focus(), 80);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    function verifyAdminPassword(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-password-input').value;
+      if (input === ADMIN_PASS) {
+        isAdminUnlocked = true;
+        closeAdminModal();
+        switchTab('dashboard');
+        showToast('تم فتح خانة الإدارة بنجاح.', 'success');
+      } else {
+        document.getElementById('admin-error-msg').classList.remove('hidden');
+      }
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      switchTab('record');
+      showToast('تم قفل خانة الإدارة.', 'info');
+    }
+
+    // =========================================================
+    // 7. لوحة القيادة والتصدير والطباعة
+    // =========================================================
+    function renderDashboard() {
+      const date = document.getElementById('input-date').value || getTodayISO();
+      document.getElementById('dashboard-date-label').textContent = date;
+      document.getElementById('print-meta-label').textContent = `تاريخ التقرير: ${date}`;
+
+      const todayLogs = getTodayLogs();
+      const uniqueAbsent = new Set(todayLogs.map((r) => r.studentId)).size;
+      const present = Math.max(0, TOTAL_STUDENTS - uniqueAbsent);
+      const rate = ((present / TOTAL_STUDENTS) * 100).toFixed(1);
+
+      document.getElementById('kpi-total').textContent = TOTAL_STUDENTS;
+      document.getElementById('kpi-present').textContent = present;
+      document.getElementById('kpi-absent').textContent = uniqueAbsent;
+      document.getElementById('kpi-absent-records').textContent = `${todayLogs.length} تسجيل`;
+      document.getElementById('kpi-rate').textContent = `${rate}%`;
+      document.getElementById('kpi-rate-bar').style.width = `${rate}%`;
+      updateBadges();
+
+      const secFilter = document.getElementById('filter-section').value;
+      const subjFilter = document.getElementById('filter-subject').value;
+      const filteredLogs = todayLogs.filter(
+        (r) => (!secFilter || r.section === secFilter) && (!subjFilter || r.subject === subjFilter)
+      );
+
+      document.getElementById('table-count-label').textContent = `${filteredLogs.length} سجل`;
+      const tbody = document.getElementById('absence-table-body');
+
+      if (filteredLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400 font-bold">لا توجد تسجيلات غياب مطابقة لهذا اليوم.</td></tr>`;
+      } else {
+        tbody.innerHTML = filteredLogs
+          .map(
+            (r, i) => `
+            <tr class="hover:bg-rose-50/40">
+              <td class="px-4 py-3 text-slate-400 font-bold">${i + 1}</td>
+              <td class="px-4 py-3"><span class="bg-crimson-soft text-crimson font-extrabold text-xs px-2.5 py-1 rounded-lg">${r.section}</span></td>
+              <td class="px-4 py-3 font-semibold whitespace-nowrap">${r.session}</td>
+              <td class="px-4 py-3 font-mono text-xs text-slate-500 whitespace-nowrap">${r.massar}</td>
+              <td class="px-4 py-3 font-extrabold text-slateText whitespace-nowrap">${r.studentName}</td>
+              <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">${r.subject}</td>
+              <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${r.teacher}</td>
+              <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${r.date}</td>
+              <td class="px-4 py-3 text-center no-print">
+                <button onclick="deleteRecord('${r.uid}')" class="text-crimson hover:bg-rose-50 px-2 py-1 rounded-lg text-xs font-bold">حذف</button>
+              </td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      renderChart(todayLogs);
+    }
+
+    function renderChart(todayLogs) {
+      const counts = {};
+      SECTIONS_CONFIG.forEach((s) => (counts[s.id] = 0));
+      todayLogs.forEach((r) => {
+        if (counts[r.section] !== undefined) counts[r.section]++;
+      });
+
+      const labels = SECTIONS_CONFIG.map((s) => s.id);
+      const values = labels.map((l) => counts[l]);
+      const ctx = document.getElementById('absenceChart').getContext('2d');
+
+      if (chartInstance) {
+        chartInstance.data.datasets[0].data = values;
+        chartInstance.update();
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'عدد الغائبين',
+              data: values,
+              backgroundColor: '#C8102E',
+              hoverBackgroundColor: '#991B1B',
+              borderRadius: 6,
+              maxBarThickness: 28,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { font: { family: 'Cairo', size: 10, weight: '700' } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, font: { family: 'Cairo', size: 11 } }, grid: { color: '#f1f5f9' } },
+          },
+        },
+      });
+    }
+
+    async function deleteRecord(uid) {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient.from('absence_logs').delete().eq('uid', uid);
+      if (error) {
+        showToast('تعذر حذف السجل من Supabase.', 'error');
+        return;
+      }
+      absenceLogs = absenceLogs.filter((r) => r.uid !== uid);
+      renderDashboard();
+      showToast('تم حذف السجل.', 'info');
+    }
+
+    function exportToCSV() {
+      const logs = getTodayLogs();
+      const date = document.getElementById('input-date').value || getTodayISO();
+      if (logs.length === 0) {
+        showToast('لا توجد بيانات لتصديرها.', 'info');
+        return;
+      }
+      const headers = ['التاريخ', 'الحصة', 'القسم', 'رمز مسار', 'الاسم الكامل', 'المادة', 'الأستاذ(ة)'];
+      const rows = logs.map((r) => [r.date, r.session, r.section, r.massar, r.studentName, r.subject, r.teacher]);
+      const csv = '\uFEFF' + [headers, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `غياب_مولاي_إسماعيل_${date}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف CSV بنجاح.', 'success');
+    }
+
+    function printReport() {
+      window.print();
+    }
+
+    function openClearConfirm() {
+      if (getTodayLogs().length === 0) {
+        showToast('سجل اليوم فارغ بالفعل.', 'info');
+        return;
+      }
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeClearConfirm() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    async function confirmClearToday() {
+      if (!supabaseClient) return;
+      const date = document.getElementById('input-date').value || getTodayISO();
+      const { error } = await supabaseClient.from('absence_logs').delete().eq('date', date);
+      if (error) {
+        showToast('تعذر مسح سجل اليوم من Supabase.', 'error');
+        return;
+      }
+      absenceLogs = absenceLogs.filter((r) => r.date !== date);
+      closeClearConfirm();
+      renderDashboard();
+      showToast('تم مسح سجل اليوم.', 'info');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast-container');
+      const style =
+        type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'error'
+          ? 'bg-crimson-dark text-white'
+          : 'bg-slate-900 text-white';
+      el.innerHTML = `<div class="toast-enter px-5 py-3 rounded-xl shadow-xl text-sm font-extrabold whitespace-nowrap ${style}">${msg}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (el.innerHTML = ''), 2800);
+    }
+  </script>
+</body>
+</html>
